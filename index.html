@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UJGH - Plataforma VOD Educativa</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <!-- TinyMCE para editor de texto enriquecido -->
+    <script src="https://cdn.tiny.cloud/1/no-api-key/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
+</head>
+<body>
+
+    <div id="auth-screen" class="auth-overlay">
+        <div class="auth-card">
+            <img src="logo_ujgh.png" alt="Logo UJGH" class="main-logo">
+            <div id="auth-container">
+                <h2>Bienvenido al Sistema VOD</h2>
+                <p>Facultad de Ingeniería - Escuela de Sistemas</p>
+                
+                <form id="login-form">
+                    <div class="input-group"><i class="fas fa-user"></i><input type="text" id="user-input" placeholder="Correo o Cédula" required></div>
+                    <div class="input-group"><i class="fas fa-lock"></i><input type="password" id="pass-input" placeholder="Contraseña" required></div>
+                    <div class="input-group"><i class="fas fa-users-cog"></i>
+                        <select id="role-input">
+                            <option value="estudiante">Soy Estudiante</option>
+                            <option value="profesor">Soy Profesor</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary">Ingresar al Aula</button>
+                    <div class="auth-footer"><p>¿No tienes cuenta? <a href="javascript:void(0)" onclick="toggleFormularios('registro')">Regístrate aquí</a></p></div>
+                </form>
+
+                <form id="register-form" class="hidden">
+                    <div class="input-group"><i class="fas fa-user"></i><input type="text" id="reg-nombres" placeholder="Nombres completos" required></div>
+                    <div class="input-group"><i class="fas fa-id-card"></i><input type="text" id="reg-cedula" placeholder="Cédula" required></div>
+                    <div class="input-group"><i class="fas fa-envelope"></i><input type="email" id="reg-email" placeholder="Correo (@ujgh.edu.ve)" required></div>
+                    <div class="input-group"><i class="fas fa-key"></i><input type="password" id="reg-pass" placeholder="Contraseña (6 dígitos)" required></div>
+                    <!-- SELECTOR DE ROL EN REGISTRO -->
+                    <div class="input-group"><i class="fas fa-users-cog"></i>
+                        <select id="reg-role">
+                            <option value="estudiante">Registrarse como Estudiante</option>
+                            <option value="profesor">Registrarse como Profesor</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-success">Crear Cuenta</button>
+                    <div class="auth-footer"><p>¿Ya tienes cuenta? <a href="javascript:void(0)" onclick="toggleFormularios('login')">Inicia sesión</a></p></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app" class="hidden">
+        <nav class="navbar">
+            <div class="nav-left">
+                <img src="logo_ujgh.png" alt="Logo" class="nav-mini-logo">
+                <span>VOD UJGH</span>
+            </div>
+            <div class="nav-center">
+                <!-- Controles de accesibilidad -->
+                <div class="accessibility-controls">
+                    <button onclick="cambiarTamanioTexto(-1)" class="btn-icon" title="Reducir texto">
+                        <i class="fas fa-font"></i><span class="btn-label">A-</span>
+                    </button>
+                    <button onclick="cambiarTamanioTexto(1)" class="btn-icon" title="Aumentar texto">
+                        <i class="fas fa-font"></i><span class="btn-label">A+</span>
+                    </button>
+                    <button onclick="toggleModoOscuro()" class="btn-icon" id="theme-toggle" title="Cambiar tema">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="nav-right">
+                <span id="display-user">Usuario</span>
+                <button onclick="cerrarSesion()" class="btn-logout">
+                    <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+                </button>
+            </div>
+        </nav>
+
+        <div class="content-wrapper">
+            <section id="view-estudiante" class="role-view hidden">
+                <div id="student-subjects">
+                    <div class="section-header">
+                        <h2><i class="fas fa-book"></i> Mis Materias Inscritas</h2>
+                        <p>Selecciona una materia para ver sus clases grabadas.</p>
+                    </div>
+                    <div class="subjects-grid">
+                        <div class="subject-card" onclick="abrirMateria('Arquitectura de Software')">
+                            <div class="subject-icon"><i class="fas fa-laptop-code"></i></div>
+                            <h3>Arquitectura de Software</h3>
+                            <p>Prof. Paulina Perez</p>
+                        </div>
+                        <div class="subject-card" onclick="abrirMateria('Base de Datos')">
+                            <div class="subject-icon"><i class="fas fa-database"></i></div>
+                            <h3>Base de Datos Avanzada</h3>
+                            <p>Prof. Josgledy Herrera</p>
+                        </div>
+                        <div class="subject-card" onclick="abrirMateria('Redes y Telecomunicaciones')">
+                            <div class="subject-icon"><i class="fas fa-network-wired"></i></div>
+                            <h3>Redes y Telecom.</h3>
+                            <p>Escuela de Sistemas</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="student-videos" class="hidden">
+                    <button onclick="volverMaterias()" class="btn-back"><i class="fas fa-arrow-left"></i> Volver a Materias</button>
+                    <h2 id="materia-title" class="materia-title-text">Cargando Materia...</h2>
+                    
+                    <div class="grid-layout">
+                        <div class="video-player-container">
+                            <div class="card video-card">
+                                <video id="hls-video" controls poster="https://via.placeholder.com/800x450/000000/FFFFFF?text=Clase+VOD"></video>
+                                <div class="video-details">
+                                    <h3 id="video-titulo">Clase 1: Introducción a la materia</h3>
+                                    <div class="badge-row">
+                                        <span class="badge badge-black">HLS Adaptativo</span>
+                                        <span id="quality-info" class="badge badge-blue">Auto</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="side-panel">
+                            <div class="card metrics-card">
+                                <h4><i class="fas fa-chart-pie"></i> Mi Telemetría</h4>
+                                <p>Progreso actual de la clase:</p>
+                                <div class="progress-bar-bg">
+                                    <div id="bar-fill" class="bar-fill"></div>
+                                </div>
+                                <p id="pct-text" class="text-green">0% completado</p>
+                                <hr>
+                                <small>Datos sincronizados con el profesorado.</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-profesor" class="role-view hidden">
+                <div class="teacher-dashboard">
+                    <div class="card upload-area">
+                        <h2><i class="fas fa-cloud-upload-alt"></i> Subir Nueva Clase</h2>
+                        <form id="upload-form">
+                            <input type="text" placeholder="Título del video" required class="teacher-input">
+                            <select required class="teacher-input">
+                                <option value="">Seleccionar Materia...</option>
+                                <option>Arquitectura de Software</option>
+                                <option>Base de Datos</option>
+                            </select>
+                            <div class="drop-zone" id="drop-zone">
+                                <i class="fas fa-file-video"></i>
+                                <p>Arrastra el video aquí o haz clic</p>
+                                <input type="file" id="file-input" hidden accept="video/*">
+                            </div>
+                            <button type="submit" class="btn-success w-100">Procesar y Publicar</button>
+                        </form>
+                    </div>
+
+                    <!-- NUEVO: Crear Actividad -->
+                    <div class="card activity-area">
+                        <h2><i class="fas fa-tasks"></i> Crear Actividad</h2>
+                        <form id="activity-form">
+                            <input type="text" id="activity-title" placeholder="Título de la actividad" required class="teacher-input">
+                            <textarea id="activity-description" placeholder="Descripción de la actividad" class="teacher-input" rows="3"></textarea>
+                            <div class="input-group">
+                                <i class="fas fa-calendar-alt"></i>
+                                <input type="datetime-local" id="activity-deadline" required class="teacher-input">
+                            </div>
+                            <select id="activity-subject" required class="teacher-input">
+                                <option value="">Seleccionar Materia...</option>
+                                <option>Arquitectura de Software</option>
+                                <option>Base de Datos</option>
+                                <option>Redes y Telecomunicaciones</option>
+                            </select>
+                            <button type="submit" class="btn-primary w-100">
+                                <i class="fas fa-plus-circle"></i> Crear Actividad
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- NUEVO: Crear Tema de Estudio -->
+                    <div class="card topic-area">
+                        <h2><i class="fas fa-book-open"></i> Crear Tema de Estudio</h2>
+                        <form id="topic-form">
+                            <input type="text" id="topic-title" placeholder="Título del tema" required class="teacher-input">
+                            <select id="topic-subject" required class="teacher-input">
+                                <option value="">Seleccionar Materia...</option>
+                                <option>Arquitectura de Software</option>
+                                <option>Base de Datos</option>
+                                <option>Redes y Telecomunicaciones</option>
+                            </select>
+                            <div class="editor-container">
+                                <textarea id="topic-content" placeholder="Contenido del tema (puedes usar texto e imágenes)"></textarea>
+                            </div>
+                            <div class="image-upload-area">
+                                <label for="topic-image" class="btn-secondary">
+                                    <i class="fas fa-image"></i> Agregar Imagen
+                                </label>
+                                <input type="file" id="topic-image" accept="image/*" multiple>
+                                <div id="image-preview-container" class="image-preview-grid"></div>
+                            </div>
+                            <button type="submit" class="btn-success w-100">
+                                <i class="fas fa-file-alt"></i> Publicar Tema
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="card list-area">
+                        <h2><i class="fas fa-video"></i> Mi Galería de Videos</h2>
+                        <div class="video-list">
+                            <div class="video-list-item">
+                                <div class="vid-icon"><i class="fas fa-play-circle"></i></div>
+                                <div class="vid-info">
+                                    <h4>Patrones de Diseño</h4>
+                                    <p>Arquitectura de Software</p>
+                                </div>
+                                <span class="badge badge-green">Publicado</span>
+                            </div>
+                            <div class="video-list-item">
+                                <div class="vid-icon"><i class="fas fa-play-circle"></i></div>
+                                <div class="vid-info">
+                                    <h4>Normalización SQL</h4>
+                                    <p>Base de Datos Avanzada</p>
+                                </div>
+                                <span class="badge badge-green">Publicado</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
